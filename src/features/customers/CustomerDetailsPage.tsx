@@ -182,13 +182,9 @@ export default function CustomerDetailsPage() {
               <Button variant="contained" color="secondary" startIcon={<PaymentsRounded />} onClick={() => setDialog('payment')}>
                 {t('payment.title')}
               </Button>
-              <Tooltip title={t('common.comingSoon')}>
-                <span>
-                  <Button variant="outlined" startIcon={<AddRounded />} disabled>
-                    {t('common.newOrder')}
-                  </Button>
-                </span>
-              </Tooltip>
+              <Button variant="outlined" startIcon={<AddRounded />} component={RouterLink} to={`/orders/new?customerId=${customer.id}`} disabled={!customer.isActive}>
+                {t('common.newOrder')}
+              </Button>
               <Button variant="outlined" startIcon={<TuneRounded />} onClick={() => setDialog('adjustment')}>
                 {t('adjustment.title')}
               </Button>

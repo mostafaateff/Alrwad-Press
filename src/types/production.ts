@@ -103,6 +103,9 @@ export interface ProductionOrder {
   type: ProductionType;
   jobName: string;
   customerName: string | null;
+  /** Optional link to the customer order — used for job costing later. */
+  orderId: ID | null;
+  orderNumber: string | null;
   date: string;
   machineId: ID | null;
   machineName: string | null;
@@ -132,6 +135,7 @@ export interface ProductionOrderInput {
   type: ProductionType;
   jobName: string;
   customerName: string | null;
+  orderId?: ID | null;
   date: string;
   machineId: ID | null;
   specs: ProductionSpecs;

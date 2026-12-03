@@ -184,6 +184,9 @@ export default function ProductionOrderPage() {
             <Box>
               <Field label={t('production.jobName')} value={order.jobName} />
               <Field label={t('production.customer')} value={order.customerName} />
+              {order.orderNumber && (
+                <Field label={t('production.linkedOrder')} value={<RouterLink to={`/orders/${order.orderId}`} dir="ltr">#{order.orderNumber}</RouterLink>} />
+              )}
               <Field label={t('production.date')} value={formatDate(order.date)} />
               <Field label={t('production.machine')} value={order.machineName} />
             </Box>

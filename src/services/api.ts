@@ -24,11 +24,12 @@ import type {
 import { ORDER_STATUS_FLOW } from '../types/domain';
 import { isOverdue } from '../utils/format';
 import * as db from './mock/db';
-import { addCashMovement, todayTotals } from './mock/treasuryDb';
+import { todayTotals } from './mock/treasuryDb';
 // Loaded eagerly so seeded purchases are reflected in stock and cash no matter which screen opens first.
 import './mock/suppliersDb';
 import './mock/payrollDb';
 import './mock/productionDb';
+import * as orders from './mock/ordersDb';
 
 const MOCK_LATENCY_MS = 400;
 const wait = () => new Promise((resolve) => setTimeout(resolve, MOCK_LATENCY_MS));
@@ -231,46 +232,14 @@ export const api = createApi({
 
     // ------------------------------------------------------------------ money
     createPayment: build.mutation<void, PaymentInput>({
-      queryFn: (input) => {
-        if (input.amount <= 0) return fail(422, 'المبلغ لازم يكون أكبر من صفر', { amount: 'المبلغ لازم يكون أكبر من صفر' });
-        const account = db.accounts.find((a) => a.id === input.accountId);
-        if (!account) return fail(422, 'اختار الخزنة', { accountId: 'اختار الخزنة' });
-
-        let order: OrderSummary | undefined;
-        if (input.orderId) {
-          order = db.orders.find((o) => o.id === input.orderId && o.customerId === input.customerId);
-          if (!order) return fail(422, 'الأوردر غير موجود', { orderId: 'الأوردر غير موجود' });
-          if (input.amount > order.remaining) {
-            return fail(422, 'المبلغ أكبر من المتبقي على الأوردر', {
-              amount: `المتبقي على الأوردر ${order.remaining} بس. الزيادة سجلها كدفعة تحت الحساب.`,
-            });
-          }
-          order.paid += input.amount;
-          order.remaining = Math.max(order.total - order.paid, 0);
+      queryFn: async (input) => {
+        try {
+          orders.recordCustomerPayment(input);
+          return ok(undefined);
+        } catch (e) {
+          if (e instanceof orders.OrderError) return fail(422, e.message, e.fieldErrors);
+          throw e;
         }
-
-        const customerName = db.customerRecords.find((c) => c.id === input.customerId)?.name ?? '';
-        addCashMovement({
-          accountId: account.id,
-          direction: 'in',
-          amount: input.amount,
-          kind: 'customer_payment',
-          description: `تحصيل من ${customerName}${order ? ` — أوردر #${order.orderNumber}` : ''}`,
-          date: input.paidAt,
-          sourceType: 'customer_payment',
-          sourceId: input.customerId,
-        });
-
-        db.addLedgerEntry({
-          customerId: input.customerId,
-          type: 'payment',
-          date: input.paidAt,
-          description: `${order ? `دفعة على أوردر #${order.orderNumber}` : 'دفعة تحت الحساب'} — ${account.name}${input.notes ? ` (${input.notes})` : ''}`,
-          reference: input.reference || order?.orderNumber || null,
-          debit: 0,
-          credit: input.amount,
-        });
-        return ok(undefined);
       },
       invalidatesTags: [...MONEY_TAGS],
     }),

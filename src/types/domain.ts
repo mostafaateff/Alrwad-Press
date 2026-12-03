@@ -85,6 +85,8 @@ export interface LedgerEntry {
   debit: number;
   /** Decreases what the customer owes. */
   credit: number;
+  /** Set for order debits/credits and payments made against an order. */
+  orderId?: ID | null;
   /** Running balance after this entry within the requested statement. */
   balanceAfter: number;
   createdBy: string;

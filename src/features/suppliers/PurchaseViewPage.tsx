@@ -58,7 +58,7 @@ export default function PurchaseViewPage() {
               <img src="/logo.png" alt="" width={56} height={56} style={{ borderRadius: '50%' }} />
               <Box>
                 <Typography variant="h5">{t('suppliers.purchaseInvoice')}</Typography>
-                <Typography color="text.secondary" dir="ltr" sx={{ textAlign: 'right', fontWeight: 700 }}>{p.number}</Typography>
+                <Typography color="text.secondary" sx={{ fontWeight: 700 }}><span dir="ltr">{p.number}</span></Typography>
               </Box>
             </Stack>
             <Stack className="no-print" direction="row" spacing={1} sx={{ alignItems: 'flex-start' }}>

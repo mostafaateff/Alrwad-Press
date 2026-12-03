@@ -306,7 +306,7 @@ export default function ItemDetailsPage() {
                         </Typography>
                       )}
                     </TableCell>
-                    {item.trackingMode === 'roll' && <TableCell dir="ltr" sx={{ textAlign: 'right' }}>{m.rollCode ?? '—'}</TableCell>}
+                    {item.trackingMode === 'roll' && <TableCell><span dir="ltr">{m.rollCode ?? '—'}</span></TableCell>}
                     <TableCell sx={{ color: 'text.secondary', maxWidth: 260 }}>{m.note ?? '—'}</TableCell>
                     <TableCell align="left" sx={{ fontWeight: 700, whiteSpace: 'nowrap', color: m.balanceAfter < 0 ? 'error.main' : 'text.primary' }}>
                       {formatBase(item, m.balanceAfter)}

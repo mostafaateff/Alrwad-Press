@@ -23,6 +23,11 @@ const ProductionBoardPage = lazy(() => import('../features/production/Production
 const ProductionFormPage = lazy(() => import('../features/production/ProductionFormPage'));
 const ProductionOrderPage = lazy(() => import('../features/production/ProductionOrderPage'));
 const ProductionSettingsPage = lazy(() => import('../features/production/ProductionSettingsPage'));
+const OrdersPage = lazy(() => import('../features/orders/OrdersPage'));
+const OrderFormPage = lazy(() => import('../features/orders/OrderFormPage'));
+const OrderPage = lazy(() => import('../features/orders/OrderPage'));
+const OrderSettingsPage = lazy(() => import('../features/orders/OrderSettingsPage'));
+const ReceiptPage = lazy(() => import('../features/orders/ReceiptPage'));
 
 const withSuspense = (node: ReactNode) => (
   <Suspense fallback={<LinearProgress color="secondary" />}>{node}</Suspense>
@@ -33,6 +38,8 @@ const placeholderRoutes = allNavItems
   .map((item) => ({ path: item.path.slice(1), element: <PlaceholderPage navKey={item.key} /> }));
 
 export const router = createBrowserRouter([
+  // The receipt prints on its own page, without the app shell.
+  { path: '/orders/:id/receipt', element: withSuspense(<ReceiptPage />) },
   {
     path: '/',
     element: <AppLayout />,
@@ -55,6 +62,11 @@ export const router = createBrowserRouter([
       { path: 'production-orders/new', element: withSuspense(<ProductionFormPage />) },
       { path: 'production-orders/settings', element: withSuspense(<ProductionSettingsPage />) },
       { path: 'production-orders/:id', element: withSuspense(<ProductionOrderPage />) },
+      { path: 'orders', element: withSuspense(<OrdersPage />) },
+      { path: 'orders/new', element: withSuspense(<OrderFormPage />) },
+      { path: 'orders/settings', element: withSuspense(<OrderSettingsPage />) },
+      { path: 'orders/:id', element: withSuspense(<OrderPage />) },
+      { path: 'orders/:id/edit', element: withSuspense(<OrderFormPage />) },
       ...placeholderRoutes,
       { path: '*', element: <Navigate to="/" replace /> },
     ],

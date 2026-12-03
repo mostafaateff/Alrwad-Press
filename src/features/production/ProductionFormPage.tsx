@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Link as RouterLink, useNavigate, useSearchParams } from 'react-router-dom';
 import { Controller, useFieldArray, useForm, useWatch, type Control, type UseFormSetValue } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -39,6 +40,7 @@ import {
   useGetOperationsQuery,
   useGetProductionSettingsQuery,
 } from '../../services/productionApi';
+import { useGetOrderQuery } from '../../services/ordersApi';
 import type { InventoryItem } from '../../types/inventory';
 import type { ProductionType } from '../../types/production';
 import { ItemPicker } from '../suppliers/shared';
@@ -173,6 +175,9 @@ export default function ProductionFormPage() {
   const { data: customers = [] } = useGetCustomersQuery();
   const [create, { isLoading }] = useCreateProductionOrderMutation();
 
+  const linkedOrderId = Number(params.get('orderId')) || null;
+  const { data: linkedOrder } = useGetOrderQuery(linkedOrderId ?? 0, { skip: !linkedOrderId });
+
   const { control, handleSubmit, setValue, setError, formState } = useForm<
     ProductionFormValues,
     unknown,
@@ -182,6 +187,15 @@ export default function ProductionFormPage() {
     defaultValues: emptyProductionForm(initialType),
   });
   const { fields, append, remove } = useFieldArray({ control, name: 'materials' });
+
+  // Opened from a customer order: link it and pre-fill the job name and customer.
+  useEffect(() => {
+    if (!linkedOrder) return;
+    setValue('orderId', String(linkedOrder.id));
+    setValue('customerName', linkedOrder.customerName);
+    const line = linkedOrder.lines.find((l) => l.department === initialType) ?? linkedOrder.lines[0];
+    setValue('jobName', line?.description ?? '');
+  }, [linkedOrder, initialType, setValue]);
 
 
   const values = useWatch({ control });
@@ -227,6 +241,11 @@ export default function ProductionFormPage() {
       <Button component={RouterLink} to="/production-orders" startIcon={<ArrowForwardRounded />} color="inherit" sx={{ mb: 2 }}>
         {t('nav.productionOrders')}
       </Button>
+      {linkedOrder && (
+        <Alert severity="info" sx={{ mb: 2 }}>
+          {t('production.linkedToOrder', { number: linkedOrder.orderNumber, customer: linkedOrder.customerName })}
+        </Alert>
+      )}
       <PageHeader
         title={t('production.newTitle')}
         subtitle={settings ? t('production.nextNumber', { number: String(settings.nextNumber).padStart(settings.numberWidth, '0') }) : undefined}
@@ -242,7 +261,7 @@ export default function ProductionFormPage() {
           setValue('type', v);
           setValue('machineId', '');
           setValue('operations', {});
-          setParams({ type: v }, { replace: true });
+          setParams(linkedOrderId ? { type: v, orderId: String(linkedOrderId) } : { type: v }, { replace: true });
         }}
         sx={{ mb: 2.5, bgcolor: 'background.paper' }}
       >

@@ -7,6 +7,7 @@
  * - ledger entries are append-only (corrections are new entries)
  */
 import dayjs from 'dayjs';
+import type { Order } from '../../types/orders';
 import type {
   Account,
   Customer,
@@ -61,42 +62,67 @@ export const customerRecords: CustomerRecord[] = [
   record(12, 'يوسف منصور', '01522334455', 'individual', 70),
 ];
 
+export type OrderRecord = OrderSummary &
+  Pick<Order, 'date' | 'lines' | 'subtotal' | 'discount' | 'taxRate' | 'taxAmount' | 'taxInvoiceNumber' | 'notes' | 'cancelReason' | 'history' | 'createdBy'>;
+
+/** Paper book reached 011878 — seeded orders end there. */
+export const orderNumberFor = (id: number) => String(id - 1250 + 11878).padStart(6, '0');
+
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
 const order = (
   id: number,
   customerId: number,
-  departments: Department[],
+  lines: [string, Department, number | null, number][],
   status: OrderStatus,
-  total: number,
   paid: number,
   dueInDays: number | null,
   createdDaysAgo: number,
-  isTaxInvoice = false,
-): OrderSummary => ({
-  id,
-  orderNumber: `2026-${String(id).padStart(4, '0')}`,
-  customerId,
-  customerName: customerRecords.find((c) => c.id === customerId)?.name ?? '—',
-  departments,
-  status,
-  dueDate: dueInDays === null ? null : daysFromNow(dueInDays),
-  total,
-  paid,
-  remaining: Math.max(total - paid, 0),
-  isTaxInvoice,
-  createdAt: daysAgo(createdDaysAgo).toISOString(),
-});
+  taxInvoiceNumber: string | null = null,
+): OrderRecord => {
+  const subtotal = lines.reduce((s, l) => s + l[3], 0);
+  const taxRate = taxInvoiceNumber ? 14 : 0;
+  const taxAmount = round2((subtotal * taxRate) / 100);
+  const total = round2(subtotal + taxAmount);
+  const created = daysAgo(createdDaysAgo);
+  return {
+    id,
+    orderNumber: orderNumberFor(id),
+    customerId,
+    customerName: customerRecords.find((c) => c.id === customerId)?.name ?? '—',
+    departments: [...new Set(lines.map((l) => l[1]))],
+    status,
+    dueDate: dueInDays === null ? null : daysFromNow(dueInDays),
+    total,
+    paid,
+    remaining: Math.max(round2(total - paid), 0),
+    isTaxInvoice: Boolean(taxInvoiceNumber),
+    createdAt: created.toISOString(),
+    date: created.format('YYYY-MM-DD'),
+    lines: lines.map(([description, department, quantity, amount], i) => ({ id: i + 1, description, department, quantity, amount })),
+    subtotal,
+    discount: 0,
+    taxRate,
+    taxAmount,
+    taxInvoiceNumber,
+    notes: null,
+    cancelReason: null,
+    history: [{ status: 'received', at: created.toISOString(), by: CURRENT_USER, note: null }],
+    createdBy: CURRENT_USER,
+  };
+};
 
-export const orders: OrderSummary[] = [
-  order(1250, 3, ['offset'], 'printing', 12400, 6000, 2, 3, true),
-  order(1249, 1, ['banner'], 'ready', 3200, 1500, 0, 2),
-  order(1248, 8, ['offset', 'banner'], 'proof', 7850, 4000, 4, 1),
-  order(1247, 2, ['photocopy'], 'delivered', 450, 450, null, 3),
-  order(1246, 6, ['banner'], 'finishing', 15600, 5000, -1, 6, true),
-  order(1245, 10, ['offset'], 'designing', 5400, 2500, 5, 1),
-  order(1244, 12, ['banner'], 'received', 2100, 1000, 3, 0),
-  order(1243, 5, ['offset'], 'approved', 3900, 2000, 2, 2),
-  order(1242, 4, ['photocopy', 'offset'], 'ready', 1250, 0, -2, 7),
-  order(1241, 11, ['banner'], 'delivered', 2700, 2700, null, 9),
+export const orders: OrderRecord[] = [
+  order(1250, 3, [['500 شهادة تقدير رياضيات 4 لون — كوشيه مط 300 جم سليم', 'offset', 500, 10877.19]], 'printing', 6000, 2, 3, 'TAX-2026-0021'),
+  order(1249, 1, [['بانر فليكس 3×2 م بالعيون', 'banner', 1, 3200]], 'ready', 1500, 0, 2),
+  order(1248, 8, [['2000 فلاير 4 لون وش وضهر 15×21 كوشيه 150 جم', 'offset', 2000, 5850], ['رول أب 85×200 بالاستاند', 'banner', 1, 2000]], 'proof', 4000, 4, 1),
+  order(1247, 2, [['150 نسخة مذكرات A4 أبيض وأسود + تدبيس', 'photocopy', 150, 450]], 'delivered', 450, null, 3),
+  order(1246, 6, [['بانر واجهة باك ليت 6×3 م', 'banner', 1, 13684.21]], 'finishing', 5000, -1, 6, 'TAX-2026-0020'),
+  order(1245, 10, [['1000 كارت شخصي 4 لون سلوفان مط', 'offset', 1000, 5400]], 'designing', 2500, 5, 1),
+  order(1244, 12, [['بانر فليكس 2×1 م', 'banner', 1, 2100]], 'received', 1000, 3, 0),
+  order(1243, 5, [['5000 فاتورة كربونية 3 نسخ نمرة', 'offset', 5000, 3900]], 'approved', 2000, 2, 2),
+  order(1242, 4, [['تصوير 200 ورقة A4', 'photocopy', 200, 250], ['500 كارت دعوة 2 لون', 'offset', 500, 1000]], 'ready', 0, -2, 7),
+  order(1241, 11, [['بانر حفلة آخر السنة 4×1 م', 'banner', 1, 2700]], 'delivered', 2700, null, 9),
 ];
 
 export const accounts: Account[] = [
@@ -172,6 +198,7 @@ customerRecords.forEach((customer) => {
         date,
         description: `أوردر #${o.orderNumber}`,
         reference: o.orderNumber,
+        orderId: o.id,
         debit: o.total,
         credit: 0,
       });
@@ -182,6 +209,7 @@ customerRecords.forEach((customer) => {
           date,
           description: `عربون أوردر #${o.orderNumber} — الخزنة الرئيسية`,
           reference: o.orderNumber,
+          orderId: o.id,
           debit: 0,
           credit: o.paid,
         });

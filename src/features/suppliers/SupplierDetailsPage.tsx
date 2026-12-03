@@ -126,7 +126,7 @@ function SupplierStatementTab({ supplier }: { supplier: Supplier }) {
                       <Typography variant="body2">{e.description}</Typography>
                     </Stack>
                   </TableCell>
-                  <TableCell dir="ltr" sx={{ textAlign: 'right', color: 'text.secondary', whiteSpace: 'nowrap' }}>{e.reference ?? '—'}</TableCell>
+                  <TableCell sx={{ color: 'text.secondary', whiteSpace: 'nowrap' }}><span dir="ltr">{e.reference ?? '—'}</span></TableCell>
                   <TableCell align="left" sx={{ whiteSpace: 'nowrap' }}>{e.credit ? formatMoney(e.credit, false) : ''}</TableCell>
                   <TableCell align="left" sx={{ whiteSpace: 'nowrap', color: 'success.main' }}>{e.debit ? formatMoney(e.debit, false) : ''}</TableCell>
                   <TableCell align="left"><Balance value={e.balanceAfter} /></TableCell>

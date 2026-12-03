@@ -21,7 +21,7 @@ import type {
   ProductionType,
 } from '../../types/production';
 import { PRODUCTION_FLOW } from '../../types/production';
-import { CURRENT_USER, nextId } from './db';
+import { CURRENT_USER, nextId, orders as customerOrders } from './db';
 import * as inv from './inventoryDb';
 
 export class ProductionError extends Error {
@@ -57,7 +57,7 @@ export const operations: OperationRecord[] = [
 
 // ---------------------------------------------------------------------------- orders
 
-export type OrderRecord = Omit<ProductionOrder, 'machineName'>;
+export type OrderRecord = Omit<ProductionOrder, 'machineName' | 'orderNumber'>;
 export const orders: OrderRecord[] = [];
 
 export const formatNumber = (n: number) => String(n).padStart(settings.numberWidth, '0');
@@ -68,6 +68,7 @@ export const operationUsage = (id: number) => orders.filter((o) => o.operations.
 export const toOrder = (o: OrderRecord): ProductionOrder => ({
   ...o,
   machineName: machines.find((m) => m.id === o.machineId)?.name ?? null,
+  orderNumber: customerOrders.find((x) => x.id === o.orderId)?.orderNumber ?? null,
 });
 
 // ---------------------------------------------------------------------------- material helpers
@@ -148,6 +149,9 @@ const assertRollCapacity = (lines: ProductionMaterial[]) => {
 export const createOrder = (input: ProductionOrderInput, createdBy = CURRENT_USER): OrderRecord => {
   if (input.jobName.trim().length < 2) throw new ProductionError('اكتب اسم العمل', { jobName: 'اكتب اسم العمل' });
   if (input.specs.type !== input.type) throw new ProductionError('نوع الأمر غير متطابق');
+  if (input.orderId && !customerOrders.some((o) => o.id === input.orderId && o.status !== 'cancelled')) {
+    throw new ProductionError('الأوردر المربوط غير موجود أو ملغي');
+  }
   if (input.machineId) {
     const m = machines.find((x) => x.id === input.machineId && x.isActive && x.type === input.type);
     if (!m) throw new ProductionError('اختار الماكينة', { machineId: 'اختار الماكينة' });
@@ -168,6 +172,7 @@ export const createOrder = (input: ProductionOrderInput, createdBy = CURRENT_USE
     type: input.type,
     jobName: header.jobName,
     customerName: input.customerName,
+    orderId: input.orderId ?? null,
     date: input.date,
     machineId: input.machineId,
     status: 'new',
@@ -265,13 +270,13 @@ const seed = (input: ProductionOrderInput, status: ProductionStatus) => {
 };
 
 seed({
-  type: 'offset', jobName: 'شهادة تقدير رياضيات — أ. محمد السيد', customerName: 'مدرسة المستقبل الخاصة', date: day(2), machineId: 2,
+  type: 'offset', jobName: 'شهادة تقدير رياضيات — أ. محمد السيد', customerName: 'مدرسة المستقبل الخاصة', orderId: 1250, date: day(2), machineId: 2,
   specs: { type: 'offset', offset: { colors: '4 لون', sides: 'one', printWidth: 35, printHeight: 24, quantity: 500, cutWidth: 35, cutHeight: 25, perSheet: 8, plates: 'new', platesNote: '4 لون' } },
   materials: [{ itemId: 3, quantity: 65, unitId: 1, rollId: null }],
   operations: [{ operationId: 1, note: '35×24' }], finalNote: '500 شهادة', notes: null,
 }, 'printing');
 seed({
-  type: 'offset', jobName: 'فلاير مطعم بيت الكرم', customerName: 'مطعم بيت الكرم', date: day(1), machineId: 1,
+  type: 'offset', jobName: 'فلاير مطعم بيت الكرم', customerName: 'مطعم بيت الكرم', orderId: 1248, date: day(1), machineId: 1,
   specs: { type: 'offset', offset: { colors: '4 لون', sides: 'two', printWidth: 21, printHeight: 15, quantity: 2000, cutWidth: 21, cutHeight: 15, perSheet: 16, plates: 'new', platesNote: null } },
   materials: [{ itemId: 5, quantity: 140, unitId: 1, rollId: null }],
   operations: [{ operationId: 1, note: null }], finalNote: null, notes: null,

@@ -1,4 +1,4 @@
-import { Outlet } from 'react-router-dom';
+import { Link as RouterLink, Outlet } from 'react-router-dom';
 import {
   AppBar,
   Avatar,
@@ -93,6 +93,8 @@ export function AppLayout() {
               variant="contained"
               color="secondary"
               startIcon={<AddRounded />}
+              component={RouterLink}
+              to="/orders/new"
               sx={{ display: { xs: 'none', sm: 'inline-flex' } }}
             >
               {t('common.newOrder')}

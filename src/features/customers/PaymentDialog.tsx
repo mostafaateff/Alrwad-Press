@@ -34,18 +34,20 @@ interface PaymentDialogProps {
   open: boolean;
   onClose: () => void;
   customer: Customer;
+  /** Pre-select an order (from the order page). */
+  defaultOrderId?: number | null;
 }
 
-const defaults = (): PaymentFormValues => ({
+const defaults = (orderId?: number | null): PaymentFormValues => ({
   amount: '',
   accountId: '1',
-  orderId: '',
+  orderId: orderId ? String(orderId) : '',
   paidAt: todayIso(),
   reference: '',
   notes: '',
 });
 
-export function PaymentDialog({ open, onClose, customer }: PaymentDialogProps) {
+export function PaymentDialog({ open, onClose, customer, defaultOrderId }: PaymentDialogProps) {
   const { t } = useTranslation();
   const theme = useTheme();
   const fullScreen = useMediaQuery(theme.breakpoints.down('sm'));
@@ -63,12 +65,12 @@ export function PaymentDialog({ open, onClose, customer }: PaymentDialogProps) {
     z.output<typeof paymentSchema>
   >({
     resolver: zodResolver(paymentSchema),
-    defaultValues: defaults(),
+    defaultValues: defaults(defaultOrderId),
   });
 
   useEffect(() => {
-    if (open) reset(defaults());
-  }, [open, reset]);
+    if (open) reset(defaults(defaultOrderId));
+  }, [open, reset, defaultOrderId]);
 
   const [amountRaw, orderIdRaw] = useWatch({ control, name: ['amount', 'orderId'] });
   const amount = Number(amountRaw) || 0;

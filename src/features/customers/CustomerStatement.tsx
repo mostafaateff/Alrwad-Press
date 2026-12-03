@@ -205,7 +205,7 @@ export function CustomerStatement({ customer }: { customer: Customer }) {
                           <Typography variant="body2">{e.description}</Typography>
                         </Stack>
                       </TableCell>
-                      <TableCell dir="ltr" sx={{ textAlign: 'right', color: 'text.secondary' }}>{e.reference ?? '—'}</TableCell>
+                      <TableCell sx={{ color: 'text.secondary' }}><span dir="ltr">{e.reference ?? '—'}</span></TableCell>
                       <TableCell align="left" sx={{ whiteSpace: 'nowrap' }}>{e.debit ? formatMoney(e.debit, false) : ''}</TableCell>
                       <TableCell align="left" sx={{ whiteSpace: 'nowrap', color: 'success.main' }}>
                         {e.credit ? formatMoney(e.credit, false) : ''}

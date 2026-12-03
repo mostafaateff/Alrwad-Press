@@ -35,7 +35,7 @@ export const navSections: NavSection[] = [
   {
     key: 'operations',
     items: [
-      { key: 'orders', path: '/orders', icon: <AssignmentRounded />, ready: false },
+      { key: 'orders', path: '/orders', icon: <AssignmentRounded />, ready: true },
       { key: 'productionOrders', path: '/production-orders', icon: <PrecisionManufacturingRounded />, ready: true },
       { key: 'customers', path: '/customers', icon: <PeopleAltRounded />, ready: true },
     ],

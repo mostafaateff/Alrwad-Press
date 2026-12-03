@@ -20,6 +20,7 @@ export const productionFormSchema = z
     type: z.enum(['offset', 'banner', 'photocopy']),
     jobName: z.string().trim().min(2, 'اكتب اسم العمل').max(150),
     customerName: z.string().max(120),
+    orderId: z.string(),
     date: z
       .string()
       .refine((v) => /^\d{4}-\d{2}-\d{2}$/.test(v) && dayjs(v).isValid(), 'التاريخ غير صحيح')
@@ -106,6 +107,7 @@ export const productionFormSchema = z
       type: v.type,
       jobName: v.jobName.trim(),
       customerName: textOrNull(v.customerName),
+      orderId: v.orderId ? Number(v.orderId) : null,
       date: v.date,
       machineId: v.machineId ? Number(v.machineId) : null,
       specs,
@@ -129,6 +131,7 @@ export const emptyProductionForm = (type: ProductionFormValues['type']): Product
   type,
   jobName: '',
   customerName: '',
+  orderId: '',
   date: dayjs().format('YYYY-MM-DD'),
   machineId: '',
   colors: '4 لون',
